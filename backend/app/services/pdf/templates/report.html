@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ report_title }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 20mm 16mm 18mm 16mm;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      color: #222;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    h1 {
+      color: #01696f;
+      font-size: 24px;
+      margin: 0 0 4px 0;
+    }
+
+    h2 {
+      color: #01696f;
+      font-size: 16px;
+      margin: 24px 0 10px 0;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #d9d9d9;
+    }
+
+    h3 {
+      color: #333;
+      font-size: 13px;
+      margin: 14px 0 6px 0;
+    }
+
+    p {
+      margin: 6px 0;
+    }
+
+    .muted {
+      color: #666;
+    }
+
+    .small {
+      font-size: 11px;
+    }
+
+    .header-block {
+      margin-bottom: 16px;
+    }
+
+    .meta-grid {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    .meta-grid td {
+      padding: 7px 10px;
+      border: 1px solid #e3e3e3;
+      vertical-align: top;
+    }
+
+    .summary-card {
+      margin-top: 18px;
+      padding: 16px 18px;
+      background: #f6fbfa;
+      border: 1px solid #d9ece8;
+      border-radius: 8px;
+    }
+
+    .score-badge {
+      display: inline-block;
+      margin-top: 8px;
+      margin-bottom: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: bold;
+      color: #fff;
+      background:
+        {% if summary.headline_label == 'High' %}#a12c7b
+        {% elif summary.headline_label == 'Medium' %}#d19900
+        {% else %}#437a22
+        {% endif %};
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border: 1px solid #e1e1e1;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+      word-wrap: break-word;
+    }
+
+    th {
+      background: #f3f0ec;
+      font-weight: bold;
+    }
+
+    ul {
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .section-note {
+      margin-top: 4px;
+      color: #555;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 10px;
+      border-top: 1px solid #ddd;
+      color: #888;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header-block">
+    <h1>{{ report_title }}</h1>
+    <p class="muted"> </p>
+
+    <table class="meta-grid">
+      <tr>
+        <td><strong>Generated At</strong><br>{{ generated_at }}</td>
+        <td><strong>Thread ID</strong><br>{{ thread_id or "-" }}</td>
+        <td><strong>Run ID</strong><br>{{ run_id or "-" }}</td>
+      </tr>
+      <tr>
+        <td colspan="2">
+          <strong>Location</strong><br>
+          {{ location.name }}<br>
+          <span class="small muted">Latitude: {{ location.lat }} | Longitude: {{ location.lon }}</span>
+        </td>
+        <td>
+          <strong>Assessment Date</strong><br>
+          {{ request.resolved_date or "-" }}<br>
+          <span class="small muted">{{ request.date_note }}</span>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="summary-card">
+    <p><strong>Executive Summary</strong></p>
+    <div class="score-badge">
+      {{ summary.headline_label }} — {{ "%.2f%%"|format(summary.headline_probability * 100) }}
+    </div>
+    <p>{{ summary.plain_english }}</p>
+  </div>
+
+  {% if scenario_results %}
+  <h2>Scenario Results</h2>
+  <p class="section-note">Reported flood-risk results for each scenario evaluated in the current run.</p>
+  <table>
+    <tr>
+      <th style="width: 30%;">Scenario</th>
+      <th style="width: 30%;">Risk Label</th>
+      <th style="width: 40%;">Probability</th>
+    </tr>
+    {% for row in scenario_results %}
+    <tr>
+      <td>{{ row.scenario }}</td>
+      <td>{{ row.label }}</td>
+      <td>{{ "%.2f%%"|format(row.probability * 100) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if scenario_analysis %}
+  <h2>Scenario Interpretation</h2>
+  {% for item in scenario_analysis %}
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.body }}</p>
+  {% endfor %}
+  {% endif %}
+
+  {% if top_drivers %}
+  <h2>Key Drivers</h2>
+  <p class="section-note">Top features with the strongest reported contribution to the modeled result.</p>
+  <table>
+    <tr>
+      <th style="width: 12%;">Rank</th>
+      <th style="width: 46%;">Driver</th>
+      <th style="width: 20%;">Value</th>
+      <th style="width: 22%;">Importance</th>
+    </tr>
+    {% for item in top_drivers %}
+    <tr>
+      <td>{{ item.rank }}</td>
+      <td>{{ item.display_name }}</td>
+      <td>{{ item.value if item.value is not none else "-" }}</td>
+      <td>{{ "%.4f"|format(item.importance) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if interpretation %}
+  <h2>Interpretation</h2>
+  <ul>
+    {% for bullet in interpretation %}
+    <li>{{ bullet }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  <div class="page-break"></div>
+
+  {% if caveats %}
+  <h2>Caveats</h2>
+  <ul>
+    {% for item in caveats %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if trace_timeline %}
+  <h2>Agent Timeline</h2>
+  <p class="section-note">Workflow steps executed to produce this assessment and report.</p>
+  <table>
+    <tr>
+      <th style="width: 8%;">Step</th>
+      <th style="width: 15%;">Stage</th>
+      <th style="width: 17%;">Agent</th>
+      <th style="width: 28%;">Action</th>
+      <th style="width: 32%;">Result</th>
+    </tr>
+    {% for item in trace_timeline %}
+    <tr>
+      <td>{{ item.step }}</td>
+      <td>{{ item.stage }}</td>
+      <td>{{ item.node }}</td>
+      <td>{{ item.action }}</td>
+      <td>{{ item.result }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  <div class="footer">
+    Generated by Flood Risk Agent
+  </div>
+</body>
+</html>
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>{{ report_title }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 22mm 16mm 20mm 16mm;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #222222;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    h1, h2, h3 {
+      margin: 0 0 10px 0;
+      color: #01696f;
+    }
+
+    h1 {
+      font-size: 24px;
+      border-bottom: 2px solid #01696f;
+      padding-bottom: 8px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      font-size: 16px;
+      margin-top: 22px;
+      margin-bottom: 10px;
+    }
+
+    p {
+      margin: 6px 0;
+    }
+
+    .muted {
+      color: #666666;
+    }
+
+    .meta-grid {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      margin-bottom: 14px;
+    }
+
+    .meta-grid td {
+      vertical-align: top;
+      padding: 4px 8px 4px 0;
+    }
+
+    .summary-card {
+      border: 1px solid #d7d7d7;
+      border-radius: 10px;
+      padding: 14px 16px;
+      background: #f8fbfb;
+      margin: 12px 0 10px 0;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 999px;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    .badge.high {
+      background: #a12c7b;
+    }
+
+    .badge.medium {
+      background: #d19900;
+    }
+
+    .badge.low {
+      background: #437a22;
+    }
+
+    .section-note {
+      color: #555555;
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+
+    th, td {
+      border: 1px solid #d9d9d9;
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+      font-size: 11.5px;
+    }
+
+    th {
+      background: #eef4f4;
+      color: #183233;
+      font-weight: bold;
+    }
+
+    ul {
+      margin: 8px 0 0 18px;
+      padding: 0;
+    }
+
+    li {
+      margin: 5px 0;
+    }
+
+    .footer {
+      margin-top: 26px;
+      padding-top: 10px;
+      border-top: 1px solid #d9d9d9;
+      font-size: 10px;
+      color: #777777;
+    }
+
+    .small {
+      font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+  <h1>{{ report_title }}</h1>
+
+  <table class="meta-grid">
+    <tr>
+      <td><strong>Generated At</strong><br>{{ generated_at }}</td>
+      <td><strong>Thread ID</strong><br>{{ thread_id or "-" }}</td>
+      <td><strong>Run ID</strong><br>{{ run_id or "-" }}</td>
+    </tr>
+  </table>
+
+  <h2>Executive Summary</h2>
+  {% set badge_class = summary.headline_label|lower %}
+  <div class="summary-card">
+    <div class="badge {{ badge_class }}">{{ summary.headline_label }}</div>
+    <p><strong>Primary scenario:</strong> {{ summary.headline_scenario|upper }}</p>
+    <p><strong>Model probability:</strong> {{ '%.2f'|format(summary.headline_probability * 100) }}%</p>
+    <p>{{ summary.plain_english }}</p>
+  </div>
+
+  <h2>Assessment Details</h2>
+  <table>
+    <tr>
+      <th style="width: 28%;">Field</th>
+      <th>Value</th>
+    </tr>
+    <tr>
+      <td>Location</td>
+      <td>{{ location.name }}</td>
+    </tr>
+    <tr>
+      <td>Latitude</td>
+      <td>{{ location.lat if location.lat is not none else "-" }}</td>
+    </tr>
+    <tr>
+      <td>Longitude</td>
+      <td>{{ location.lon if location.lon is not none else "-" }}</td>
+    </tr>
+    <tr>
+      <td>Assessment Date</td>
+      <td>{{ request.resolved_date or "-" }}</td>
+    </tr>
+    <tr>
+      <td>Date Note</td>
+      <td>{{ request.date_note or "-" }}</td>
+    </tr>
+  </table>
+
+  <h2>Scenario Results</h2>
+  <p class="section-note">All available model outputs are shown below.</p>
+  <table>
+    <tr>
+      <th style="width: 26%;">Scenario</th>
+      <th style="width: 22%;">Risk Label</th>
+      <th>Probability</th>
+    </tr>
+    {% for row in scenario_results %}
+    <tr>
+      <td>{{ row.scenario|upper }}</td>
+      <td>{{ row.label }}</td>
+      <td>{{ '%.2f'|format(row.probability * 100) }}%</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Key Drivers</h2>
+  <p class="section-note">Top reported features influencing the model output.</p>
+  <table>
+    <tr>
+      <th style="width: 24%;">Feature</th>
+      <th style="width: 16%;">Value</th>
+      <th style="width: 16%;">Importance</th>
+      <th>Interpretation</th>
+    </tr>
+    {% for row in top_drivers %}
+    <tr>
+      <td>{{ row.display_name }}</td>
+      <td>
+        {% if row.value is not none %}
+          {{ row.value }}
+        {% else %}
+          -
+        {% endif %}
+      </td>
+      <td>{{ '%.4f'|format(row.importance) }}</td>
+      <td>{{ row.meaning }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>Interpretation</h2>
+  <ul>
+    {% for item in interpretation %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Caveats</h2>
+  <ul>
+    {% for item in caveats %}
+    <li>{{ item }}</li>
+    {% endfor %}
+  </ul>
+
+  <h2>Agent Execution Timeline</h2>
+  <p class="section-note">
+    This section summarizes recorded node events for the run.
+    Events captured: {{ trace_summary.event_count }}.
+  </p>
+
+  <table>
+    <tr>
+      <th style="width: 42%;">Timestamp</th>
+      <th style="width: 34%;">Node</th>
+      <th>Status</th>
+    </tr>
+    {% for event in trace_summary.events %}
+    <tr>
+      <td>{{ event.timestamp }}</td>
+      <td>{{ event.node }}</td>
+      <td>{{ event.status }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <div class="footer">
+    Generated by Flood Risk Agent demo pipeline. This report is intended for screening and interpretation support, not operational emergency decision-making.
+  </div>
+</body>
+</html>
+
+
+
+ -->
+
+
+<!-- <!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 40px; color: #222; }
+    h1 { color: #01696f; }
+    .score-badge {
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 20px;
+      font-size: 24px;
+      font-weight: bold;
+      background: {% if pdfdata.risk_label == 'High' %}#a12c7b{% elif pdfdata.risk_label == 'Medium' %}#d19900{% else %}#437a22{% endif %};
+      color: white;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+    th { background: #f3f0ec; }
+  </style>
+</head>
+<body>
+  <h1>Flood Risk Assessment Report</h1>
+
+  <p><strong>Location:</strong>
+    {{ pdfdata.location.lat }}, {{ pdfdata.location.lon }}</p>
+  <p><strong>Date:</strong> {{ pdfdata.date }}</p>
+  <p><strong>Scenario:</strong> {{ pdfdata.scenario }}</p>
+
+  <h2>Risk Level</h2>
+  <div class="score-badge">
+    {{ pdfdata.risk_label }} --- {{ "%.2f"|format(pdfdata.risk_score or 0.0) }}
+  </div>
+
+  <h2>Top Risk Drivers</h2>
+  <table>
+    <tr>
+      <th>Feature</th>
+      <th>Value</th>
+      <th>Importance</th>
+    </tr>
+    {% for item in pdfdata.feature_importance %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td>{{ item.value }}</td>
+        <td>{{ "%.4f"|format(item.importance) }}</td>
+      </tr>
+    {% endfor %}
+  </table>
+
+  <p style="margin-top: 40px; font-size: 12px; color: #999;">
+    Generated by Flood Risk Agent --- Demo
+  </p>
+</body>
+</html> -->

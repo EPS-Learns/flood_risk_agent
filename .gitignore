@@ -1,0 +1,7 @@
+__pycache__/
+
+.env
+
+crq_venv/
+
+backend/reports/
