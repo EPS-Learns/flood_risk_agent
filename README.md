@@ -1,4 +1,4 @@
-# Flood Risk Agent — Frontend (v1)
+# Flood Risk Agent — Frontend
 
 Active UI for the flood risk agent: side-by-side **map** and **chat**, wired to the FastAPI backend.
 
